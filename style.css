@@ -20,7 +20,8 @@ body {
 
 button,
 input,
-select {
+select,
+textarea {
     font: inherit;
 }
 
@@ -72,6 +73,44 @@ select {
 
 .header .eyebrow {
     color: #f4d8bd;
+}
+
+.header-link {
+    margin-left: auto;
+    padding: 10px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 8px;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.header-link:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.admin-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 14px;
+    margin: 14px 0;
+}
+
+.admin-toolbar .section-help {
+    margin: 0;
+}
+
+.auth-panel {
+    max-width: 760px;
+    margin: 20px auto;
+}
+
+.login-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+    align-items: end;
 }
 
 .summary {
@@ -173,7 +212,8 @@ select {
 
 .field input,
 .search-field input,
-.field select {
+.field select,
+.field textarea {
     width: 100%;
     min-height: 44px;
     padding: 10px 12px;
@@ -183,8 +223,13 @@ select {
     color: #2f2926;
 }
 
+.field textarea {
+    resize: vertical;
+}
+
 .field input:focus,
 .field select:focus,
+.field textarea:focus,
 .search-field input:focus {
     border-color: #9c5e40;
     outline: 3px solid rgba(156, 94, 64, 0.18);
@@ -217,6 +262,11 @@ select {
 
 .button-secondary:hover {
     background: #f7f1ed;
+}
+
+.form-actions {
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
 .button-primary:hover:not(:disabled) {
@@ -261,6 +311,100 @@ button:focus-visible {
 
 .search-field {
     width: min(340px, 100%);
+}
+
+.catalog-panel {
+    margin-top: 20px;
+}
+
+.catalog-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 18px;
+}
+
+.product-card {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #e8e0db;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.product-image {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    background: #eee8e4;
+}
+
+.product-image-placeholder {
+    display: grid;
+    place-items: center;
+    color: #746a65;
+    font-size: 13px;
+}
+
+.product-details {
+    padding: 16px;
+}
+
+.product-details h3 {
+    margin: 0;
+    font-family: Georgia, serif;
+    font-size: 20px;
+}
+
+.product-description {
+    min-height: 20px;
+    margin: 8px 0 12px;
+    color: #746a65;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.product-price {
+    display: block;
+    color: #5e3827;
+    font-size: 18px;
+}
+
+.product-variant {
+    margin: 12px 0 6px;
+    color: #554b46;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.size-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.size-list li {
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: #f5f2ef;
+    color: #554b46;
+    font-size: 12px;
+}
+
+.table-action {
+    min-height: 36px;
+    padding: 7px 10px;
+    margin-right: 6px;
+    font-size: 12px;
+}
+
+.image-status {
+    color: #746a65;
+    font-size: 12px;
 }
 
 .table-wrap {
@@ -349,7 +493,12 @@ th {
     }
 
     .form-grid,
+    .login-grid,
     .sale-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .catalog-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
@@ -384,12 +533,25 @@ th {
     }
 
     .form-grid,
+    .login-grid,
     .sale-grid {
         grid-template-columns: 1fr;
     }
 
     .field-wide {
         grid-column: auto;
+    }
+
+    .catalog-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .header {
+        flex-wrap: wrap;
+    }
+
+    .header-link {
+        margin-left: auto;
     }
 
     .section-heading-inline {
