@@ -1,13 +1,8 @@
-const STORAGE_KEY = 'loja_roupas_dados_v1';
 const LOW_STOCK_THRESHOLD = 2;
-const savedState = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{"products":[],"sales":[]}');
+const supabaseClient = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
 
-if (!Array.isArray(savedState.products) || !Array.isArray(savedState.sales)) {
-    throw new Error('Os dados salvos da loja estão em um formato inválido.');
-}
-
-let products = savedState.products;
-let sales = savedState.sales;
+let products = [];
+let sales = [];
 
 const productForm = document.getElementById('productForm');
 const saleForm = document.getElementById('saleForm');
@@ -16,22 +11,14 @@ const inventoryBody = document.getElementById('inventoryBody');
 const salesBody = document.getElementById('salesBody');
 const saleProduct = document.getElementById('saleProduct');
 const saleButton = document.getElementById('saleButton');
-
-const money = new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL'
-});
-
-function saveState() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ products, sales }));
-}
-
-function createId() {
-    return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-}
+const loginPanel = document.getElementById('loginPanel');
+const adminApp = document.getElementById('adminApp');
+const loginForm = document.getElementById('loginForm');
+const loginButton = document.getElementById('loginButton');
+const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
 function normalize(value) {
-    return value.trim().toLocaleLowerCase('pt-BR');
+    return String(value || '').trim().toLocaleLowerCase('pt-BR');
 }
 
 function addCell(row, value) {
@@ -47,29 +34,38 @@ function showFeedback(elementId, message, type) {
     feedback.className = `feedback${type ? ` feedback-${type}` : ''}`;
 }
 
-function renderSummary() {
-    const stockCount = products.reduce((sum, product) => sum + product.stock, 0);
-    const lowStockCount = products.filter(product => product.stock <= LOW_STOCK_THRESHOLD).length;
-    const salesTotal = sales.reduce((sum, sale) => sum + sale.total, 0);
+function setAuthenticated(user) {
+    loginPanel.hidden = Boolean(user);
+    adminApp.hidden = !user;
+    document.getElementById('adminIdentity').textContent = user ? `Conectado como ${user.email}` : '';
+    if (!user) {
+        products = [];
+        sales = [];
+        inventoryBody.textContent = '';
+        salesBody.textContent = '';
+    }
+}
 
+function renderSummary() {
     document.getElementById('productCount').textContent = products.length;
-    document.getElementById('stockCount').textContent = stockCount;
-    document.getElementById('lowStockCount').textContent = lowStockCount;
-    document.getElementById('salesTotal').textContent = money.format(salesTotal);
+    document.getElementById('stockCount').textContent = products.reduce((sum, product) => sum + product.stock, 0);
+    document.getElementById('lowStockCount').textContent =
+        products.filter(product => product.stock <= LOW_STOCK_THRESHOLD).length;
+    document.getElementById('salesTotal').textContent =
+        money.format(sales.reduce((sum, sale) => sum + Number(sale.total), 0));
 }
 
 function renderInventory() {
     inventoryBody.textContent = '';
     const query = normalize(inventorySearch.value);
-    const visibleProducts = products.filter(product => {
-        const searchable = [product.name, product.category, product.size, product.color].join(' ');
-        return normalize(searchable).includes(query);
-    });
+    const visibleProducts = products.filter(product =>
+        normalize([product.name, product.category, product.size, product.color].join(' ')).includes(query)
+    );
 
     if (visibleProducts.length === 0) {
         const row = document.createElement('tr');
         const cell = addCell(row, products.length ? 'Nenhuma peça encontrada.' : 'Seu estoque ainda está vazio.');
-        cell.colSpan = 8;
+        cell.colSpan = 9;
         cell.className = 'empty-state';
         inventoryBody.appendChild(row);
         return;
@@ -80,9 +76,9 @@ function renderInventory() {
         addCell(row, product.name);
         addCell(row, product.category || 'Sem categoria');
         addCell(row, product.size);
-        addCell(row, product.color);
+        addCell(row, product.color || '—');
         addCell(row, String(product.stock));
-        addCell(row, money.format(product.price));
+        addCell(row, money.format(Number(product.price)));
 
         const statusCell = addCell(row, '');
         const status = document.createElement('span');
@@ -92,36 +88,23 @@ function renderInventory() {
             product.stock <= LOW_STOCK_THRESHOLD ? 'Estoque baixo' : 'Disponível';
         statusCell.appendChild(status);
 
+        const imageCell = addCell(row, product.image_url ? 'Com foto' : 'Sem foto');
+        imageCell.className = 'image-status';
         const actionCell = addCell(row, '');
+        const editButton = document.createElement('button');
+        editButton.type = 'button';
+        editButton.className = 'button button-secondary table-action';
+        editButton.textContent = 'Editar';
+        editButton.addEventListener('click', () => beginEdit(product));
         const deleteButton = document.createElement('button');
         deleteButton.type = 'button';
         deleteButton.className = 'button button-delete';
         deleteButton.textContent = 'Excluir';
-        deleteButton.setAttribute('aria-label', `Excluir ${product.name}, tamanho ${product.size}, cor ${product.color}`);
-        deleteButton.addEventListener('click', () => deleteProduct(product.id));
-        actionCell.appendChild(deleteButton);
+        deleteButton.setAttribute('aria-label', `Excluir ${product.name}, tamanho ${product.size}`);
+        deleteButton.addEventListener('click', () => deleteProduct(product));
+        actionCell.append(editButton, deleteButton);
         inventoryBody.appendChild(row);
     });
-}
-
-function deleteProduct(productId) {
-    const productIndex = products.findIndex(product => product.id === productId);
-
-    if (productIndex === -1) {
-        return;
-    }
-
-    const product = products[productIndex];
-    const description = `${product.name} • tamanho ${product.size} • cor ${product.color}`;
-
-    if (!confirm(`Excluir ${description} do estoque? As vendas anteriores serão mantidas no histórico.`)) {
-        return;
-    }
-
-    products.splice(productIndex, 1);
-    saveState();
-    render();
-    showFeedback('productFeedback', `${description} foi excluída do estoque.`, 'success');
 }
 
 function renderSaleOptions() {
@@ -137,18 +120,15 @@ function renderSaleOptions() {
     availableProducts.forEach(product => {
         const option = document.createElement('option');
         option.value = product.id;
-        option.textContent = `${product.name} • ${product.size} • ${product.color} — ${product.stock} un. — ${money.format(product.price)}`;
+        option.textContent = `${product.name} • ${product.size} • ${product.color || '—'} — ${product.stock} un. — ${money.format(Number(product.price))}`;
         saleProduct.appendChild(option);
     });
-
     saleButton.disabled = availableProducts.length === 0;
 }
 
 function renderSales() {
     salesBody.textContent = '';
-    const recentSales = sales.slice().reverse().slice(0, 20);
-
-    if (recentSales.length === 0) {
+    if (sales.length === 0) {
         const row = document.createElement('tr');
         const cell = addCell(row, 'Nenhuma venda registrada ainda.');
         cell.colSpan = 6;
@@ -157,57 +137,129 @@ function renderSales() {
         return;
     }
 
-    recentSales.forEach(sale => {
+    sales.slice(0, 20).forEach(sale => {
         const row = document.createElement('tr');
-        addCell(row, sale.date);
-        addCell(row, `${sale.name} • ${sale.size} • ${sale.color}`);
+        addCell(row, new Date(sale.created_at).toLocaleString('pt-BR'));
+        addCell(row, `${sale.name} • ${sale.size} • ${sale.color || '—'}`);
         addCell(row, String(sale.quantity));
         addCell(row, sale.customer || '—');
-        addCell(row, money.format(sale.total));
-
+        addCell(row, money.format(Number(sale.total)));
         const actionCell = addCell(row, '');
         const deleteButton = document.createElement('button');
         deleteButton.type = 'button';
         deleteButton.className = 'button button-delete';
         deleteButton.textContent = 'Excluir';
-        deleteButton.setAttribute('aria-label', `Excluir venda de ${sale.name}, tamanho ${sale.size}, cor ${sale.color}`);
         deleteButton.addEventListener('click', () => deleteSale(sale));
         actionCell.appendChild(deleteButton);
         salesBody.appendChild(row);
     });
 }
 
-function deleteSale(sale) {
-    const saleIndex = sales.indexOf(sale);
+function render() {
+    renderSummary();
+    renderInventory();
+    renderSaleOptions();
+    renderSales();
+}
 
-    if (saleIndex === -1) {
-        return;
+async function loadData() {
+    const [productsResult, salesResult] = await Promise.all([
+        supabaseClient.from('products').select('*').order('created_at', { ascending: false }),
+        supabaseClient.from('sales').select('*').order('created_at', { ascending: false })
+    ]);
+
+    if (productsResult.error || salesResult.error) {
+        const error = productsResult.error || salesResult.error;
+        throw error;
     }
 
-    const description = `${sale.quantity} unidade(s) de ${sale.name} • tamanho ${sale.size} • cor ${sale.color}`;
-
-    if (!confirm(`Excluir a venda de ${description}? O valor será removido do extrato e as peças voltarão ao estoque se a variação ainda estiver cadastrada.`)) {
-        return;
-    }
-
-    const product = sale.productId
-        ? products.find(item => item.id === sale.productId)
-        : products.find(item =>
-            normalize(item.name) === normalize(sale.name) &&
-            normalize(item.size) === normalize(sale.size) &&
-            normalize(item.color) === normalize(sale.color)
-        );
-
-    if (product) {
-        product.stock += sale.quantity;
-    }
-
-    sales.splice(saleIndex, 1);
-    saveState();
+    products = productsResult.data;
+    sales = salesResult.data;
     render();
-    showFeedback('salesFeedback', product
-        ? `Venda excluída e ${sale.quantity} unidade(s) devolvida(s) ao estoque.`
-        : 'Venda excluída. A variação não está mais cadastrada, então o estoque não foi alterado.', 'success');
+}
+
+async function isStoreAdmin() {
+    const { data, error } = await supabaseClient.rpc('is_store_admin');
+    if (error) throw error;
+    return data === true;
+}
+
+function validateProduct(product) {
+    if (!product.name || product.name.length > 80 || product.category.length > 50 ||
+        product.size.length > 20 || product.color.length > 40 || product.description.length > 1000 ||
+        !Number.isInteger(product.stock) || product.stock < 0 ||
+        !Number.isFinite(product.price) || product.price <= 0 ||
+        (product.image_url && !/^https?:\/\/\S+$/i.test(product.image_url))) {
+        throw new Error('Confira os campos: nome, tamanho, preço, quantidade ou endereço da foto inválido.');
+    }
+}
+
+function beginEdit(product) {
+    document.getElementById('productId').value = product.id;
+    document.getElementById('productName').value = product.name;
+    document.getElementById('productCategory').value = product.category || '';
+    document.getElementById('productSize').value = product.size;
+    document.getElementById('productColor').value = product.color || '';
+    document.getElementById('productDescription').value = product.description || '';
+    document.getElementById('productImageUrl').value = product.image_url || '';
+    document.getElementById('productImageFile').value = '';
+    document.getElementById('productStock').value = product.stock;
+    document.getElementById('productPrice').value = product.price;
+    document.getElementById('productSubmitButton').textContent = 'Salvar alterações';
+    document.getElementById('cancelEditButton').hidden = false;
+    productForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function resetProductForm() {
+    productForm.reset();
+    document.getElementById('productId').value = '';
+    document.getElementById('productStock').value = '1';
+    document.getElementById('productSubmitButton').textContent = 'Adicionar produto';
+    document.getElementById('cancelEditButton').hidden = true;
+}
+
+async function resolveImageUrl() {
+    const file = document.getElementById('productImageFile').files[0];
+    if (!file) return document.getElementById('productImageUrl').value.trim();
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+        throw new Error('A foto deve ser JPG, PNG ou WebP e ter no máximo 5 MB.');
+    }
+
+    const extension = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1];
+    const path = `${crypto.randomUUID()}.${extension}`;
+    const { error } = await supabaseClient.storage.from('product-images').upload(path, file, {
+        contentType: file.type,
+        cacheControl: '3600',
+        upsert: false
+    });
+    if (error) throw error;
+    return supabaseClient.storage.from('product-images').getPublicUrl(path).data.publicUrl;
+}
+
+async function deleteProduct(product) {
+    if (!confirm(`Excluir ${product.name} • tamanho ${product.size}? As vendas anteriores serão mantidas no histórico.`)) {
+        return;
+    }
+    try {
+        const { error } = await supabaseClient.from('products').delete().eq('id', product.id);
+        if (error) throw error;
+        await loadData();
+        showFeedback('productFeedback', `${product.name} • ${product.size} foi excluído(a).`, 'success');
+    } catch (error) {
+        showFeedback('productFeedback', `Não foi possível excluir o produto: ${error.message}`, 'error');
+    }
+}
+
+async function deleteSale(sale) {
+    if (!confirm(`Excluir a venda de ${sale.quantity} unidade(s) de ${sale.name}? O estoque será atualizado.`)) return;
+    try {
+        const { error } = await supabaseClient.rpc('delete_sale', { p_sale_id: sale.id });
+        if (error) throw error;
+        await loadData();
+        showFeedback('salesFeedback', 'Venda excluída e estoque atualizado.', 'success');
+    } catch (error) {
+        showFeedback('salesFeedback', `Não foi possível excluir a venda: ${error.message}`, 'error');
+    }
 }
 
 function escapeCsv(value) {
@@ -221,25 +273,19 @@ function exportSales() {
     }
 
     const totalQuantity = sales.reduce((sum, sale) => sum + sale.quantity, 0);
-    const totalSales = sales.reduce((sum, sale) => sum + sale.total, 0);
+    const totalSales = sales.reduce((sum, sale) => sum + Number(sale.total), 0);
     const rows = [
         ['Data', 'Peça', 'Tamanho', 'Cor', 'Quantidade', 'Preço unitário', 'Cliente', 'Total'],
         ...sales.map(sale => [
-            sale.date,
-            sale.name,
-            sale.size,
-            sale.color,
-            sale.quantity,
-            sale.unitPrice.toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
-            sale.customer || '',
-            sale.total.toLocaleString('pt-BR', { minimumFractionDigits: 2 })
+            new Date(sale.created_at).toLocaleString('pt-BR'), sale.name, sale.size, sale.color || '',
+            sale.quantity, Number(sale.unit_price).toLocaleString('pt-BR', { minimumFractionDigits: 2 }),
+            sale.customer || '', Number(sale.total).toLocaleString('pt-BR', { minimumFractionDigits: 2 })
         ]),
         ['TOTAL', '', '', '', totalQuantity, '', '', totalSales.toLocaleString('pt-BR', { minimumFractionDigits: 2 })]
     ];
 
     const csv = `\uFEFF${rows.map(row => row.map(escapeCsv).join(';')).join('\r\n')}`;
-    const file = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(file);
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
     link.download = `extrato-vendas-${new Date().toISOString().slice(0, 10)}.csv`;
@@ -247,93 +293,140 @@ function exportSales() {
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showFeedback('salesFeedback', 'Extrato completo baixado em CSV, com todas as vendas e os totais.', 'success');
+    showFeedback('salesFeedback', 'Extrato completo baixado em CSV.', 'success');
 }
 
-function render() {
-    renderSummary();
-    renderInventory();
-    renderSaleOptions();
-    renderSales();
-}
-
-productForm.addEventListener('submit', event => {
+loginForm.addEventListener('submit', async event => {
     event.preventDefault();
-
-    const name = document.getElementById('productName').value.trim();
-    const category = document.getElementById('productCategory').value.trim();
-    const size = document.getElementById('productSize').value.trim();
-    const color = document.getElementById('productColor').value.trim();
-    const stock = Number(document.getElementById('productStock').value);
-    const price = Number(document.getElementById('productPrice').value);
-
-    if (!name || !size || !color || !Number.isInteger(stock) || stock < 0 || !Number.isFinite(price) || price <= 0) {
-        showFeedback('productFeedback', 'Confira os dados: quantidade deve ser inteira e o preço maior que zero.', 'error');
-        return;
+    loginButton.disabled = true;
+    showFeedback('loginFeedback', 'Verificando acesso...', '');
+    try {
+        const { data, error } = await supabaseClient.auth.signInWithPassword({
+            email: document.getElementById('loginEmail').value.trim(),
+            password: document.getElementById('loginPassword').value
+        });
+        if (error) {
+            showFeedback('loginFeedback', 'Não foi possível entrar. Confira o e-mail e a senha.', 'error');
+            return;
+        }
+        if (!await isStoreAdmin()) {
+            await supabaseClient.auth.signOut();
+            setAuthenticated(null);
+            showFeedback('loginFeedback', 'Esta conta não tem permissão para administrar a loja.', 'error');
+            return;
+        }
+        setAuthenticated(data.user);
+        loginForm.reset();
+        showFeedback('loginFeedback', '', '');
+        await loadData();
+    } catch (loadError) {
+        setAuthenticated(null);
+        showFeedback('loginFeedback', `Não foi possível validar ou carregar o painel: ${loadError.message}`, 'error');
+        await supabaseClient.auth.signOut();
+    } finally {
+        loginButton.disabled = false;
     }
-
-    const existing = products.find(product =>
-        normalize(product.name) === normalize(name) &&
-        normalize(product.size) === normalize(size) &&
-        normalize(product.color) === normalize(color)
-    );
-
-    if (existing) {
-        existing.stock += stock;
-        existing.price = price;
-        existing.category = category;
-    } else {
-        products.push({ id: createId(), name, category, size, color, stock, price });
-    }
-
-    saveState();
-    render();
-    productForm.reset();
-    document.getElementById('productStock').value = '1';
-    showFeedback('productFeedback', existing
-        ? `Estoque atualizado para ${name} • ${size} • ${color}.`
-        : `${name} • ${size} • ${color} cadastrado(a) com sucesso.`, 'success');
 });
 
-saleForm.addEventListener('submit', event => {
-    event.preventDefault();
+document.getElementById('logoutButton').addEventListener('click', async () => {
+    try {
+        const { error } = await supabaseClient.auth.signOut();
+        if (error) throw error;
+        setAuthenticated(null);
+        showFeedback('loginFeedback', 'Você saiu da administração.', 'success');
+    } catch (error) {
+        showFeedback('productFeedback', `Não foi possível sair: ${error.message}`, 'error');
+    }
+});
 
-    const product = products.find(item => item.id === saleProduct.value);
+supabaseClient.auth.onAuthStateChange((_event, session) => {
+    if (!session) {
+        setAuthenticated(null);
+        return;
+    }
+    window.setTimeout(async () => {
+        try {
+            if (await isStoreAdmin()) {
+                setAuthenticated(session.user);
+                await loadData();
+            } else {
+                await supabaseClient.auth.signOut();
+                setAuthenticated(null);
+                showFeedback('loginFeedback', 'Esta conta não tem permissão para administrar a loja.', 'error');
+            }
+        } catch (error) {
+            setAuthenticated(null);
+            showFeedback('loginFeedback', `Não foi possível validar o acesso: ${error.message}`, 'error');
+        }
+    }, 0);
+});
+
+productForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const submitButton = document.getElementById('productSubmitButton');
+    submitButton.disabled = true;
+    try {
+        const product = {
+            name: document.getElementById('productName').value.trim(),
+            category: document.getElementById('productCategory').value.trim(),
+            size: document.getElementById('productSize').value.trim(),
+            color: document.getElementById('productColor').value.trim(),
+            description: document.getElementById('productDescription').value.trim(),
+            image_url: await resolveImageUrl(),
+            stock: Number(document.getElementById('productStock').value),
+            price: Number(document.getElementById('productPrice').value)
+        };
+        validateProduct(product);
+        const productId = document.getElementById('productId').value;
+        const query = productId
+            ? supabaseClient.from('products').update(product).eq('id', productId)
+            : supabaseClient.from('products').insert(product);
+        const { error } = await query;
+        if (error) throw error;
+
+        await loadData();
+        resetProductForm();
+        showFeedback('productFeedback', productId ? 'Produto atualizado com sucesso.' : 'Produto cadastrado com sucesso.', 'success');
+    } catch (error) {
+        showFeedback('productFeedback', `Não foi possível salvar o produto: ${error.message}`, 'error');
+    } finally {
+        submitButton.disabled = false;
+    }
+});
+
+saleForm.addEventListener('submit', async event => {
+    event.preventDefault();
     const quantity = Number(document.getElementById('saleQuantity').value);
     const customer = document.getElementById('saleCustomer').value.trim();
-
-    if (!product || !Number.isInteger(quantity) || quantity <= 0) {
-        showFeedback('saleFeedback', 'Selecione uma peça e informe uma quantidade válida.', 'error');
+    if (!saleProduct.value || !Number.isInteger(quantity) || quantity <= 0 || customer.length > 80) {
+        showFeedback('saleFeedback', 'Selecione uma peça e informe dados válidos.', 'error');
         return;
     }
 
-    if (quantity > product.stock) {
-        showFeedback('saleFeedback', `Estoque insuficiente. Há ${product.stock} unidade(s) disponível(is).`, 'error');
-        return;
+    saleButton.disabled = true;
+    try {
+        const { error } = await supabaseClient.rpc('record_sale', {
+            p_product_id: saleProduct.value,
+            p_quantity: quantity,
+            p_customer: customer || null
+        });
+        if (error) throw error;
+        await loadData();
+        saleForm.reset();
+        document.getElementById('saleQuantity').value = '1';
+        showFeedback('saleFeedback', 'Venda registrada com sucesso.', 'success');
+    } catch (error) {
+        showFeedback('saleFeedback', `Não foi possível registrar a venda: ${error.message}`, 'error');
+        saleButton.disabled = false;
     }
-
-    const total = Math.round(product.price * quantity * 100) / 100;
-    product.stock -= quantity;
-    sales.push({
-        date: new Date().toLocaleString('pt-BR'),
-        productId: product.id,
-        name: product.name,
-        size: product.size,
-        color: product.color,
-        quantity,
-        customer,
-        unitPrice: product.price,
-        total
-    });
-
-    saveState();
-    render();
-    saleForm.reset();
-    document.getElementById('saleQuantity').value = '1';
-    showFeedback('saleFeedback', `${quantity} unidade(s) vendida(s) por ${money.format(total)}.`, 'success');
 });
 
+document.getElementById('cancelEditButton').addEventListener('click', resetProductForm);
 inventorySearch.addEventListener('input', renderInventory);
 document.getElementById('exportSalesButton').addEventListener('click', exportSales);
 
-render();
+if (!window.SUPABASE_URL || window.SUPABASE_URL.includes('YOUR_PROJECT_ID') ||
+    !window.SUPABASE_ANON_KEY || window.SUPABASE_ANON_KEY.includes('YOUR_SUPABASE_ANON_KEY')) {
+    showFeedback('loginFeedback', 'Configure as credenciais públicas no arquivo supabase-config.js.', 'error');
+    loginButton.disabled = true;
+}

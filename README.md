@@ -1,0 +1,28 @@
+# Modas Preta
+
+Site estático com catálogo público e painel de estoque/vendas autenticado. O Supabase fornece autenticação, banco de dados, políticas RLS e armazenamento de fotos; nenhum segredo de servidor é usado pelo navegador.
+
+## Configuração do Supabase
+
+1. Crie um projeto no [Supabase](https://supabase.com/) e abra **SQL Editor**.
+2. Execute o conteúdo completo de `supabase-setup.sql` para criar tabelas, funções, políticas de acesso e o bucket de fotos.
+3. Em **Authentication > Settings**, desative novos cadastros (signups). Em **Authentication > Users**, crie a conta do proprietário com e-mail e senha.
+4. Copie o UUID dessa conta e autorize somente esse usuário executando no SQL Editor:
+
+   ```sql
+   insert into public.store_admins (user_id)
+   values ('UUID-DO-USUARIO-ADMIN');
+   ```
+
+5. Em **Project Settings > API**, copie a Project URL e a chave pública `anon`/publishable para `supabase-config.js`. Esse arquivo pode ser servido publicamente; nunca use uma chave `service_role` nele.
+6. Publique os arquivos do repositório em um host estático com HTTPS. Para testar localmente, use um servidor HTTP local em vez de abrir os arquivos diretamente.
+
+## Acesso
+
+- Catálogo público: `index.html` (página inicial). Exibe somente variações com quantidade maior que zero.
+- Administração: `admin.html`. Entre com o e-mail e a senha da conta autorizada acima; o botão **Sair** encerra a sessão.
+- O cadastro usa uma linha por combinação de tamanho/cor. O painel permite cadastrar, editar, excluir, informar URL de imagem ou enviar JPG/PNG/WebP de até 5 MB, controlar quantidade e registrar vendas.
+
+O painel só é exibido para uma sessão autenticada que também consta em `store_admins`. As operações e os dados são protegidos por RLS e funções SQL; ocultar a interface não é a única barreira. O acesso público ao banco só pode consultar produtos disponíveis. O bucket de imagens é público para que o catálogo carregue as fotos; somente administradores podem enviar/alterar/excluir arquivos. Não armazene dados privados nas imagens.
+
+Os registros que já existiam no `localStorage` do navegador não são enviados automaticamente ao banco. Eles permanecem no dispositivo onde foram gravados; cadastre os produtos no painel Supabase após configurá-lo. Vendas e estoque novos ficam sincronizados no banco.

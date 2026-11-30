@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#362b27">
+    <title>Administração | Modas Preta</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <main class="container">
+        <header class="header">
+            <img src="logo-loja.png" alt="Logo Moda Preta Fashion" class="brand-mark">
+            <div>
+                <p class="eyebrow">PAINEL ADMINISTRATIVO</p>
+                <h1>Modas Preta</h1>
+                <p class="header-caption">Estoque e vendas de roupas</p>
+            </div>
+            <a class="header-link" href="index.html">Ver catálogo</a>
+        </header>
+
+        <section id="loginPanel" class="panel auth-panel">
+            <div class="section-heading">
+                <p class="eyebrow">ACESSO RESTRITO</p>
+                <h2>Entrar na administração</h2>
+            </div>
+            <p class="section-help">Somente a conta autorizada da loja pode acessar o estoque e as vendas.</p>
+            <form id="loginForm" class="form-grid login-grid">
+                <label class="field">
+                    <span>E-mail</span>
+                    <input id="loginEmail" type="email" autocomplete="username" maxlength="254" required>
+                </label>
+                <label class="field">
+                    <span>Senha</span>
+                    <input id="loginPassword" type="password" autocomplete="current-password" required>
+                </label>
+                <div class="form-actions">
+                    <button id="loginButton" class="button button-primary" type="submit">Entrar</button>
+                </div>
+            </form>
+            <p id="loginFeedback" class="feedback" aria-live="polite"></p>
+        </section>
+
+        <div id="adminApp" hidden>
+        <div class="admin-toolbar">
+            <p id="adminIdentity" class="section-help"></p>
+            <button id="logoutButton" class="button button-secondary" type="button">Sair</button>
+        </div>
+
+        <section class="summary" aria-label="Resumo da loja">
+            <article class="summary-card">
+                <span>Modelos e variações</span>
+                <strong id="productCount">0</strong>
+            </article>
+            <article class="summary-card">
+                <span>Peças em estoque</span>
+                <strong id="stockCount">0</strong>
+            </article>
+            <article class="summary-card">
+                <span>Variações com estoque baixo</span>
+                <strong id="lowStockCount">0</strong>
+            </article>
+            <article class="summary-card">
+                <span>Total vendido</span>
+                <strong id="salesTotal">R$ 0,00</strong>
+            </article>
+        </section>
+
+        <section class="panel">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">PRODUTOS</p>
+                    <h2>Cadastrar peça ou repor estoque</h2>
+                </div>
+            </div>
+            <p class="section-help">Cada tamanho e cor é uma variação do produto. Produtos sem estoque não aparecem no catálogo.</p>
+
+            <form id="productForm" class="form-grid">
+                <input id="productId" type="hidden">
+                <label class="field field-wide">
+                    <span>Nome da peça</span>
+                    <input id="productName" name="productName" type="text" maxlength="80" placeholder="Ex.: Camiseta básica" required>
+                </label>
+                <label class="field">
+                    <span>Categoria</span>
+                    <input id="productCategory" name="category" type="text" maxlength="50" placeholder="Ex.: Camisetas">
+                </label>
+                <label class="field">
+                    <span>Tamanho</span>
+                    <input id="productSize" name="size" type="text" maxlength="20" placeholder="Ex.: P, M, G ou único" required>
+                </label>
+                <label class="field">
+                    <span>Cor</span>
+                    <input id="productColor" name="color" type="text" maxlength="40" placeholder="Ex.: Preto" required>
+                </label>
+                <label class="field field-wide">
+                    <span>Descrição</span>
+                    <textarea id="productDescription" name="description" maxlength="1000" rows="3" placeholder="Detalhes do tecido, caimento e cuidados"></textarea>
+                </label>
+                <label class="field">
+                    <span>Foto (URL)</span>
+                    <input id="productImageUrl" name="imageUrl" type="url" maxlength="2048" placeholder="https://...">
+                </label>
+                <label class="field">
+                    <span>Ou enviar foto (máx. 5 MB)</span>
+                    <input id="productImageFile" name="imageFile" type="file" accept="image/jpeg,image/png,image/webp">
+                </label>
+                <label class="field">
+                    <span>Quantidade recebida</span>
+                    <input id="productStock" name="stock" type="number" min="0" step="1" value="1" required>
+                </label>
+                <label class="field">
+                    <span>Preço de venda (R$)</span>
+                    <input id="productPrice" name="price" type="number" min="0.01" step="0.01" placeholder="0,00" required>
+                </label>
+                <div class="form-actions">
+                    <button id="productSubmitButton" class="button button-primary" type="submit">Adicionar produto</button>
+                    <button id="cancelEditButton" class="button button-secondary" type="button" hidden>Cancelar edição</button>
+                </div>
+            </form>
+            <p id="productFeedback" class="feedback" aria-live="polite"></p>
+        </section>
+
+        <section class="panel">
+            <div class="section-heading section-heading-inline">
+                <div>
+                    <p class="eyebrow">INVENTÁRIO</p>
+                    <h2>Peças cadastradas</h2>
+                </div>
+                <label class="search-field">
+                    <span class="visually-hidden">Buscar no estoque</span>
+                    <input id="inventorySearch" type="search" placeholder="Buscar peça, tamanho ou cor">
+                </label>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Peça</th>
+                            <th scope="col">Categoria</th>
+                            <th scope="col">Tamanho</th>
+                            <th scope="col">Cor</th>
+                            <th scope="col">Quantidade</th>
+                            <th scope="col">Preço</th>
+                            <th scope="col">Situação</th>
+                            <th scope="col">Foto</th>
+                            <th scope="col">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inventoryBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">VENDAS</p>
+                    <h2>Registrar venda</h2>
+                </div>
+            </div>
+            <form id="saleForm" class="form-grid sale-grid">
+                <label class="field field-wide">
+                    <span>Peça / variação</span>
+                    <select id="saleProduct" required>
+                        <option value="">Cadastre uma peça com estoque primeiro</option>
+                    </select>
+                </label>
+                <label class="field">
+                    <span>Quantidade</span>
+                    <input id="saleQuantity" type="number" min="1" step="1" value="1" required>
+                </label>
+                <label class="field">
+                    <span>Cliente (opcional)</span>
+                    <input id="saleCustomer" type="text" maxlength="80" placeholder="Nome do cliente">
+                </label>
+                <div class="form-actions">
+                    <button id="saleButton" class="button button-primary" type="submit" disabled>Registrar venda</button>
+                </div>
+            </form>
+            <p id="saleFeedback" class="feedback" aria-live="polite"></p>
+        </section>
+
+        <section class="panel">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">HISTÓRICO</p>
+                    <h2>Vendas recentes</h2>
+                </div>
+                <div class="section-actions">
+                    <p class="section-help">As últimas 20 vendas registradas.</p>
+                    <button id="exportSalesButton" class="button button-secondary" type="button">Baixar extrato completo</button>
+                </div>
+            </div>
+            <p id="salesFeedback" class="feedback" aria-live="polite"></p>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Data</th>
+                            <th scope="col">Peça / variação</th>
+                            <th scope="col">Quantidade</th>
+                            <th scope="col">Cliente</th>
+                            <th scope="col">Total</th>
+                            <th scope="col">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="salesBody"></tbody>
+                </table>
+            </div>
+        </section>
+        </div>
+
+        <footer class="footer">Catálogo e gestão protegidos por autenticação e políticas de acesso do Supabase.</footer>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
