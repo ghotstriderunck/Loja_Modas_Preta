@@ -334,8 +334,8 @@ button:focus-visible {
 
 .product-image {
     display: block;
-    width: 100%;
-    aspect-ratio: 4 / 3;
+    width: 70%;
+    aspect-ratio: 1/ 1;
     object-fit: cover;
     background: #eee8e4;
 }
