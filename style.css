@@ -326,6 +326,8 @@ button:focus-visible {
 
 .product-card {
     min-width: 0;
+    max-width: 330px;
+    justify-self: center;
     overflow: hidden;
     border: 1px solid #e8e0db;
     border-radius: 12px;
@@ -544,6 +546,11 @@ th {
 
     .catalog-grid {
         grid-template-columns: 1fr;
+    }
+
+    .product-card {
+        max-width: none;
+        justify-self: stretch;
     }
 
     .header {
