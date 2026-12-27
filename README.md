@@ -15,7 +15,7 @@ Site estático com catálogo público e painel de estoque/vendas autenticado. O 
    ```
 
 5. Em **Project Settings > API**, copie a Project URL e a chave pública `anon`/publishable para `supabase-config.js`. Esse arquivo pode ser servido publicamente; nunca use uma chave `service_role` nele.
-6. Em **Authentication > URL Configuration**, adicione `https://ghotstriderunck.github.io/Loja_Roupas/admin.html` à lista de **Redirect URLs** para permitir a recuperação de senha no site publicado.
+6. Em **Authentication > URL Configuration**, defina **Site URL** como `https://ghotstriderunck.github.io/Loja_Modas_Preta/admin.html` e adicione o mesmo endereço à lista de **Redirect URLs** para permitir a recuperação de senha no site publicado.
 7. Publique os arquivos do repositório em um host estático com HTTPS. Para testar localmente, use um servidor HTTP local em vez de abrir os arquivos diretamente.
 
 ## Acesso
