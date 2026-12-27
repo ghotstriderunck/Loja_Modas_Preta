@@ -36,9 +36,31 @@
                 </label>
                 <div class="form-actions">
                     <button id="loginButton" class="button button-primary" type="submit">Entrar</button>
+                    <button id="forgotPasswordButton" class="button button-secondary" type="button">Esqueci minha senha</button>
                 </div>
             </form>
             <p id="loginFeedback" class="feedback" aria-live="polite"></p>
+        </section>
+
+        <section id="passwordRecoveryPanel" class="panel auth-panel" hidden>
+            <div class="section-heading">
+                <p class="eyebrow">RECUPERAÇÃO DE ACESSO</p>
+                <h2>Crie uma nova senha</h2>
+            </div>
+            <form id="passwordRecoveryForm" class="form-grid">
+                <label class="field">
+                    <span>Nova senha</span>
+                    <input id="newPassword" type="password" autocomplete="new-password" minlength="6" required>
+                </label>
+                <label class="field">
+                    <span>Confirme a nova senha</span>
+                    <input id="confirmPassword" type="password" autocomplete="new-password" minlength="6" required>
+                </label>
+                <div class="form-actions">
+                    <button id="savePasswordButton" class="button button-primary" type="submit">Salvar nova senha</button>
+                </div>
+            </form>
+            <p id="passwordRecoveryFeedback" class="feedback" aria-live="polite"></p>
         </section>
 
         <div id="adminApp" hidden>

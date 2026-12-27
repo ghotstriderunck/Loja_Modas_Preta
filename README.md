@@ -15,12 +15,14 @@ Site estático com catálogo público e painel de estoque/vendas autenticado. O 
    ```
 
 5. Em **Project Settings > API**, copie a Project URL e a chave pública `anon`/publishable para `supabase-config.js`. Esse arquivo pode ser servido publicamente; nunca use uma chave `service_role` nele.
-6. Publique os arquivos do repositório em um host estático com HTTPS. Para testar localmente, use um servidor HTTP local em vez de abrir os arquivos diretamente.
+6. Em **Authentication > URL Configuration**, adicione `https://ghotstriderunck.github.io/Loja_Roupas/admin.html` à lista de **Redirect URLs** para permitir a recuperação de senha no site publicado.
+7. Publique os arquivos do repositório em um host estático com HTTPS. Para testar localmente, use um servidor HTTP local em vez de abrir os arquivos diretamente.
 
 ## Acesso
 
 - Catálogo público: `index.html` (página inicial). Exibe somente variações com quantidade maior que zero.
 - Administração: `admin.html`. Entre com o e-mail e a senha da conta autorizada acima; o botão **Sair** encerra a sessão.
+- Se esquecer a senha, use **Esqueci minha senha** na tela de login. Abra o link enviado por e-mail no site publicado e escolha uma nova senha.
 - O cadastro usa uma linha por combinação de tamanho/cor. O painel permite cadastrar, editar, excluir, informar URL de imagem ou enviar JPG/PNG/WebP de até 5 MB, controlar quantidade e registrar vendas.
 
 O painel só é exibido para uma sessão autenticada que também consta em `store_admins`. As operações e os dados são protegidos por RLS e funções SQL; ocultar a interface não é a única barreira. O acesso público ao banco só pode consultar produtos disponíveis. O bucket de imagens é público para que o catálogo carregue as fotos; somente administradores podem enviar/alterar/excluir arquivos. Não armazene dados privados nas imagens.

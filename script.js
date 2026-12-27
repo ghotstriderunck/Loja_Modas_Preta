@@ -12,9 +12,13 @@ const salesBody = document.getElementById('salesBody');
 const saleProduct = document.getElementById('saleProduct');
 const saleButton = document.getElementById('saleButton');
 const loginPanel = document.getElementById('loginPanel');
+const passwordRecoveryPanel = document.getElementById('passwordRecoveryPanel');
 const adminApp = document.getElementById('adminApp');
 const loginForm = document.getElementById('loginForm');
 const loginButton = document.getElementById('loginButton');
+const forgotPasswordButton = document.getElementById('forgotPasswordButton');
+const passwordRecoveryForm = document.getElementById('passwordRecoveryForm');
+const savePasswordButton = document.getElementById('savePasswordButton');
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
 function normalize(value) {
@@ -328,6 +332,55 @@ loginForm.addEventListener('submit', async event => {
     }
 });
 
+forgotPasswordButton.addEventListener('click', async () => {
+    const emailInput = document.getElementById('loginEmail');
+    if (!emailInput.reportValidity()) return;
+
+    forgotPasswordButton.disabled = true;
+    showFeedback('loginFeedback', 'Enviando link de recuperação...', '');
+    try {
+        const { error } = await supabaseClient.auth.resetPasswordForEmail(emailInput.value.trim(), {
+            redirectTo: `${window.location.origin}${window.location.pathname}`
+        });
+        if (error) throw error;
+        showFeedback('loginFeedback', 'Se esse e-mail estiver cadastrado, você receberá um link para criar outra senha.', 'success');
+    } catch (error) {
+        showFeedback('loginFeedback', `Não foi possível enviar o link de recuperação: ${error.message}`, 'error');
+    } finally {
+        forgotPasswordButton.disabled = false;
+    }
+});
+
+passwordRecoveryForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const newPassword = document.getElementById('newPassword').value;
+    const confirmPassword = document.getElementById('confirmPassword').value;
+    if (newPassword !== confirmPassword) {
+        showFeedback('passwordRecoveryFeedback', 'As senhas não conferem.', 'error');
+        return;
+    }
+
+    savePasswordButton.disabled = true;
+    showFeedback('passwordRecoveryFeedback', 'Salvando nova senha...', '');
+    try {
+        const { error } = await supabaseClient.auth.updateUser({ password: newPassword });
+        if (error) throw error;
+        const { error: signOutError } = await supabaseClient.auth.signOut();
+        if (signOutError) {
+            showFeedback('passwordRecoveryFeedback', `Senha alterada, mas não foi possível encerrar a sessão: ${signOutError.message}`, 'error');
+            return;
+        }
+        passwordRecoveryForm.reset();
+        passwordRecoveryPanel.hidden = true;
+        loginPanel.hidden = false;
+        showFeedback('loginFeedback', 'Senha alterada. Entre com sua nova senha.', 'success');
+    } catch (error) {
+        showFeedback('passwordRecoveryFeedback', `Não foi possível alterar a senha: ${error.message}`, 'error');
+    } finally {
+        savePasswordButton.disabled = false;
+    }
+});
+
 document.getElementById('logoutButton').addEventListener('click', async () => {
     try {
         const { error } = await supabaseClient.auth.signOut();
@@ -339,7 +392,13 @@ document.getElementById('logoutButton').addEventListener('click', async () => {
     }
 });
 
-supabaseClient.auth.onAuthStateChange((_event, session) => {
+supabaseClient.auth.onAuthStateChange((event, session) => {
+    if (event === 'PASSWORD_RECOVERY') {
+        loginPanel.hidden = true;
+        adminApp.hidden = true;
+        passwordRecoveryPanel.hidden = false;
+        return;
+    }
     if (!session) {
         setAuthenticated(null);
         return;
@@ -360,6 +419,11 @@ supabaseClient.auth.onAuthStateChange((_event, session) => {
         }
     }, 0);
 });
+
+const authErrorCode = new URLSearchParams(window.location.hash.slice(1)).get('error_code');
+if (authErrorCode === 'otp_expired') {
+    showFeedback('loginFeedback', 'Esse link de recuperação expirou ou já foi usado. Solicite um novo link.', 'error');
+}
 
 productForm.addEventListener('submit', async event => {
     event.preventDefault();
