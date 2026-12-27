@@ -335,7 +335,7 @@ button:focus-visible {
 .product-image {
     display: block;
     width: 100%;
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 1/ 1;
     object-fit: cover;
     background: #eee8e4;
 }
@@ -348,7 +348,7 @@ button:focus-visible {
 }
 
 .product-details {
-    padding: 16px;
+    padding: 12px;
 }
 
 .product-details h3 {
