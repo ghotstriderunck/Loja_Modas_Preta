@@ -12,9 +12,13 @@ create table if not exists public.products (
     stock integer not null default 0 check (stock >= 0),
     price numeric(10, 2) not null check (price > 0),
     image_url text not null default '' check (char_length(image_url) <= 2048),
+    image_url_2 text not null default '' check (char_length(image_url_2) <= 2048),
     created_at timestamptz not null default now(),
     updated_at timestamptz not null default now()
 );
+
+alter table public.products
+    add column if not exists image_url_2 text not null default '' check (char_length(image_url_2) <= 2048);
 
 create table if not exists public.sales (
     id uuid primary key default gen_random_uuid(),

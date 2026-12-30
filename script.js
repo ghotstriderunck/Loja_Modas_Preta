@@ -92,7 +92,7 @@ function renderInventory() {
             product.stock <= LOW_STOCK_THRESHOLD ? 'Estoque baixo' : 'Disponível';
         statusCell.appendChild(status);
 
-        const imageCell = addCell(row, product.image_url ? 'Com foto' : 'Sem foto');
+        const imageCell = addCell(row, product.image_url || product.image_url_2 ? 'Com foto' : 'Sem foto');
         imageCell.className = 'image-status';
         const actionCell = addCell(row, '');
         const editButton = document.createElement('button');
@@ -193,7 +193,8 @@ function validateProduct(product) {
         product.size.length > 20 || product.color.length > 40 || product.description.length > 1000 ||
         !Number.isInteger(product.stock) || product.stock < 0 ||
         !Number.isFinite(product.price) || product.price <= 0 ||
-        (product.image_url && !/^https?:\/\/\S+$/i.test(product.image_url))) {
+        [product.image_url, product.image_url_2].some(url =>
+            url && (url.length > 2048 || !/^https?:\/\/\S+$/i.test(url)))) {
         throw new Error('Confira os campos: nome, tamanho, preço, quantidade ou endereço da foto inválido.');
     }
 }
@@ -207,6 +208,8 @@ function beginEdit(product) {
     document.getElementById('productDescription').value = product.description || '';
     document.getElementById('productImageUrl').value = product.image_url || '';
     document.getElementById('productImageFile').value = '';
+    document.getElementById('productImageUrl2').value = product.image_url_2 || '';
+    document.getElementById('productImageFile2').value = '';
     document.getElementById('productStock').value = product.stock;
     document.getElementById('productPrice').value = product.price;
     document.getElementById('productSubmitButton').textContent = 'Salvar alterações';
@@ -222,12 +225,16 @@ function resetProductForm() {
     document.getElementById('cancelEditButton').hidden = true;
 }
 
-async function resolveImageUrl() {
-    const file = document.getElementById('productImageFile').files[0];
-    if (!file) return document.getElementById('productImageUrl').value.trim();
+function validateImageFile(file) {
+    if (!file) return;
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
         throw new Error('A foto deve ser JPG, PNG ou WebP e ter no máximo 5 MB.');
     }
+}
+
+async function resolveImageUrl(fileId, urlId) {
+    const file = document.getElementById(fileId).files[0];
+    if (!file) return document.getElementById(urlId).value.trim();
 
     const extension = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1];
     const path = `${crypto.randomUUID()}.${extension}`;
@@ -436,11 +443,16 @@ productForm.addEventListener('submit', async event => {
             size: document.getElementById('productSize').value.trim(),
             color: document.getElementById('productColor').value.trim(),
             description: document.getElementById('productDescription').value.trim(),
-            image_url: await resolveImageUrl(),
+            image_url: document.getElementById('productImageUrl').value.trim(),
+            image_url_2: document.getElementById('productImageUrl2').value.trim(),
             stock: Number(document.getElementById('productStock').value),
             price: Number(document.getElementById('productPrice').value)
         };
         validateProduct(product);
+        validateImageFile(document.getElementById('productImageFile').files[0]);
+        validateImageFile(document.getElementById('productImageFile2').files[0]);
+        product.image_url = await resolveImageUrl('productImageFile', 'productImageUrl');
+        product.image_url_2 = await resolveImageUrl('productImageFile2', 'productImageUrl2');
         const productId = document.getElementById('productId').value;
         const query = productId
             ? supabaseClient.from('products').update(product).eq('id', productId)

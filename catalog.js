@@ -27,11 +27,11 @@ function productKey(product) {
     ].map(value => String(value || '').toLocaleLowerCase('pt-BR')));
 }
 
-function createProductImage(product) {
+function createProductImage(product, value = product.image_url) {
     const placeholder = document.createElement('div');
     placeholder.className = 'product-image product-image-placeholder';
     placeholder.textContent = 'Foto indisponível';
-    const imageUrl = safeImageUrl(product.image_url || '');
+    const imageUrl = safeImageUrl(value || '');
     if (!imageUrl) return placeholder;
 
     const image = document.createElement('img');
@@ -63,6 +63,14 @@ function productVariants(product) {
     return products.filter(candidate => productKey(candidate) === productKey(product));
 }
 
+function productImages(product) {
+    const variants = productVariants(product).slice().sort((a, b) => a.id.localeCompare(b.id));
+    const first = safeImageUrl(product.image_url || '');
+    const second = variants.map(variant => safeImageUrl(variant.image_url_2 || ''))
+        .find(url => url && url !== first);
+    return [first, second].filter(Boolean);
+}
+
 function productLink(product) {
     const url = new URL(window.location.href);
     url.search = '';
@@ -78,9 +86,9 @@ function setOrderLink(link, product) {
     link.setAttribute('aria-label', `Pedir ${product.name} pelo WhatsApp`);
 }
 
-function openProductDialog(product) {
+function openProductDialog(product, imageUrl = product.image_url) {
     const variants = productVariants(product);
-    document.getElementById('productDialogImage').replaceChildren(createProductImage(product));
+    document.getElementById('productDialogImage').replaceChildren(createProductImage(product, imageUrl));
     document.getElementById('productDialogCategory').textContent = product.category || 'Modas Preta';
     document.getElementById('productDialogName').textContent = product.name;
     document.getElementById('productDialogDescription').textContent = product.description || '';
@@ -144,13 +152,45 @@ function renderCatalog() {
         const product = variants[0];
         const card = document.createElement('article');
         card.className = 'product-card';
+        const images = productImages(product);
+        let imageIndex = 0;
         const open = document.createElement('button');
         open.type = 'button';
         open.className = 'product-open';
         open.setAttribute('aria-label', `Ver detalhes de ${product.name}`);
         open.setAttribute('aria-haspopup', 'dialog');
-        open.addEventListener('click', () => openProductDialog(product));
-        card.append(open, createProductImage(product));
+        open.addEventListener('click', () => openProductDialog(product, images[imageIndex]));
+        card.appendChild(open);
+        const gallery = document.createElement('div');
+        gallery.className = 'product-gallery';
+        const imageContainer = document.createElement('div');
+        imageContainer.appendChild(createProductImage(product, images[0]));
+        gallery.appendChild(imageContainer);
+        if (images.length > 1) {
+            const status = document.createElement('span');
+            status.className = 'visually-hidden';
+            status.setAttribute('aria-live', 'polite');
+            const showImage = index => {
+                imageIndex = (index + images.length) % images.length;
+                imageContainer.replaceChildren(createProductImage(product, images[imageIndex]));
+                status.textContent = `Foto ${imageIndex + 1} de ${images.length} de ${product.name}`;
+            };
+            const createArrow = (label, direction, className) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = `product-gallery-arrow ${className}`;
+                button.setAttribute('aria-label', `${label} de ${product.name}`);
+                button.textContent = direction < 0 ? '‹' : '›';
+                button.addEventListener('click', () => showImage(imageIndex + direction));
+                return button;
+            };
+            gallery.append(
+                createArrow('Foto anterior', -1, 'product-gallery-previous'),
+                createArrow('Próxima foto', 1, 'product-gallery-next'),
+                status
+            );
+        }
+        card.appendChild(gallery);
 
         const details = document.createElement('div');
         details.className = 'product-details';
@@ -184,7 +224,7 @@ async function loadCatalog() {
     const client = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
     const { data, error } = await client
         .from('products')
-        .select('id, name, category, description, size, color, stock, price, image_url')
+        .select('id, name, category, description, size, color, stock, price, image_url, image_url_2')
         .gt('stock', 0)
         .order('created_at', { ascending: false });
 

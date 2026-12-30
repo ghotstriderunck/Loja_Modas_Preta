@@ -18,13 +18,23 @@ Site estático com catálogo público e painel de estoque/vendas autenticado. O 
 6. Em **Authentication > URL Configuration**, defina **Site URL** como `https://ghotstriderunck.github.io/Loja_Modas_Preta/admin.html` e adicione o mesmo endereço à lista de **Redirect URLs** para permitir a recuperação de senha no site publicado.
 7. Publique os arquivos do repositório em um host estático com HTTPS. Para testar localmente, use um servidor HTTP local em vez de abrir os arquivos diretamente.
 
+Para uma loja já configurada, antes de publicar esta versão execute no SQL Editor do Supabase:
+
+```sql
+alter table public.products
+    add column if not exists image_url_2 text not null default '' check (char_length(image_url_2) <= 2048);
+```
+
+Essa migração preserva os produtos e fotos existentes. Sem ela o catálogo e o cadastro atualizados não conseguem acessar a segunda foto.
+
 ## Acesso
 
 - Catálogo público: `index.html` (página inicial). Exibe somente variações com quantidade maior que zero. Selecione uma peça para ampliar a foto e consultar descrição, preço, tamanhos e cores; feche a janela pelo botão ou pela tecla Esc. O pedido pelo WhatsApp inclui o nome e um link direto para a peça.
 - Os links identificam as variações disponíveis no momento do pedido. Enquanto alguma delas continuar disponível e vinculada à peça, o link abre seus detalhes atuais. Se todas forem removidas ou ficarem sem estoque, o catálogo informa que as variações do link estão indisponíveis, mesmo que outra variação tenha sido cadastrada depois.
 - Administração: `admin.html`. Entre com o e-mail e a senha da conta autorizada acima; o botão **Sair** encerra a sessão.
 - Se esquecer a senha, use **Esqueci minha senha** na tela de login. Abra o link enviado por e-mail no site publicado e escolha uma nova senha.
-- O cadastro usa uma linha por combinação de tamanho/cor. O painel permite cadastrar, editar, excluir, informar URL de imagem ou enviar JPG/PNG/WebP de até 5 MB, controlar quantidade e registrar vendas.
+- O cadastro usa uma linha por combinação de tamanho/cor. Cada variação permite até duas fotos por URL ou arquivo JPG/PNG/WebP de até 5 MB por foto. Limpe a URL da segunda foto ao editar para removê-la. A foto enviada por arquivo substitui a URL do mesmo campo.
+- Variações com nome, categoria, descrição e primeira foto iguais compartilham um card. A segunda foto exibida é a primeira URL válida, diferente da primeira foto, entre as variações disponíveis ordenadas por identificador. Para manter a mesma segunda foto quando o estoque mudar, use a mesma URL em todas as variações.
 
 O painel só é exibido para uma sessão autenticada que também consta em `store_admins`. As operações e os dados são protegidos por RLS e funções SQL; ocultar a interface não é a única barreira. O acesso público ao banco só pode consultar produtos disponíveis. O bucket de imagens é público para que o catálogo carregue as fotos; somente administradores podem enviar/alterar/excluir arquivos. Não armazene dados privados nas imagens.
 

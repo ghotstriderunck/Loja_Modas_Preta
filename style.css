@@ -349,6 +349,34 @@ button:focus-visible,
     outline-offset: -4px;
 }
 
+.product-gallery {
+    position: relative;
+}
+
+.product-gallery-arrow {
+    position: absolute;
+    z-index: 2;
+    top: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translateY(-50%);
+    border: 1px solid #d8cec8;
+    border-radius: 50%;
+    background: #fff;
+    color: #362b27;
+    cursor: pointer;
+    font-size: 30px;
+    line-height: 1;
+}
+
+.product-gallery-previous {
+    left: 8px;
+}
+
+.product-gallery-next {
+    right: 8px;
+}
+
 .product-open-hint {
     margin: 12px 0 0;
     color: #76472f;

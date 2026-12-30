@@ -120,12 +120,20 @@
                     <textarea id="productDescription" name="description" maxlength="1000" rows="3" placeholder="Detalhes do tecido, caimento e cuidados"></textarea>
                 </label>
                 <label class="field">
-                    <span>Foto (URL)</span>
+                    <span>Primeira foto (URL)</span>
                     <input id="productImageUrl" name="imageUrl" type="url" maxlength="2048" placeholder="https://...">
                 </label>
                 <label class="field">
-                    <span>Ou enviar foto (máx. 5 MB)</span>
+                    <span>Ou enviar primeira foto (máx. 5 MB)</span>
                     <input id="productImageFile" name="imageFile" type="file" accept="image/jpeg,image/png,image/webp">
+                </label>
+                <label class="field">
+                    <span>Segunda foto opcional (URL)</span>
+                    <input id="productImageUrl2" name="imageUrl2" type="url" maxlength="2048" placeholder="https://...">
+                </label>
+                <label class="field">
+                    <span>Ou enviar segunda foto (máx. 5 MB)</span>
+                    <input id="productImageFile2" name="imageFile2" type="file" accept="image/jpeg,image/png,image/webp">
                 </label>
                 <label class="field">
                     <span>Quantidade recebida</span>
@@ -237,6 +245,6 @@
     </main>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-config.js"></script>
-    <script src="script.js"></script>
+    <script src="script.js?v=20261230-2"></script>
 </body>
 </html>
