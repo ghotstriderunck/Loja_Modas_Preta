@@ -1,0 +1,144 @@
+body {
+    font-family: "Trebuchet MS", "Segoe UI", Arial, sans-serif;
+    color: #38282e;
+    background: #faf4f4;
+}
+
+.header h1,
+.section-heading h2,
+.product-details h3,
+.product-dialog-details h2 {
+    font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    font-weight: 400;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+
+.header h1 {
+    font-size: clamp(29px, 5vw, 40px);
+}
+
+.section-heading h2 {
+    font-size: 24px;
+}
+
+.product-details h3 {
+    font-size: 21px;
+}
+
+.header {
+    color: #38282e;
+    background: #f1dce0;
+}
+
+.header-caption {
+    color: #654851;
+}
+
+.eyebrow,
+.header .eyebrow {
+    color: #783d50;
+}
+
+.header-link {
+    border-color: #9c6576;
+    color: #613346;
+}
+
+.header-link:hover {
+    background: #e8c9d0;
+}
+
+.catalog-panel,
+.product-card {
+    border-color: #ead9dc;
+    background: #fffdfc;
+}
+
+.catalog-panel {
+    box-shadow: 0 5px 18px rgba(94, 48, 62, 0.06);
+}
+
+.search-field input {
+    border-color: #a16d7c;
+    color: #38282e;
+}
+
+.search-field input::placeholder {
+    color: #70565e;
+    opacity: 1;
+}
+
+.search-field input:focus {
+    border-color: #813e56;
+    outline: 3px solid #813e56;
+    outline-offset: 2px;
+}
+
+.product-open-hint,
+.product-price {
+    color: #773a50;
+}
+
+.button-primary {
+    background: #813e56;
+    color: #fff;
+}
+
+.button-primary:hover:not(:disabled) {
+    background: #643044;
+}
+
+.product-gallery-arrow,
+.product-dialog-close {
+    border-color: #a16d7c;
+    color: #613346;
+    background: #fffdfc;
+}
+
+.product-gallery-arrow:hover,
+.product-dialog-close:hover {
+    background: #f4e3e6;
+}
+
+button:focus-visible,
+a:focus-visible {
+    outline: 3px solid #813e56;
+    outline-offset: 2px;
+}
+
+.product-open:focus-visible {
+    outline-offset: -4px;
+}
+
+.product-image {
+    background: #f2e6e5;
+}
+
+.product-image-placeholder,
+.product-description,
+.footer {
+    color: #654851;
+}
+
+.product-dialog {
+    color: #38282e;
+    background: #fffdfc;
+}
+
+.product-dialog::backdrop {
+    background: rgba(57, 34, 43, 0.72);
+}
+
+.product-variant,
+.size-list li {
+    color: #50383f;
+}
+
+.size-list li {
+    background: #f6e8eb;
+}
+
+.feedback-error {
+    color: #922b3f;
+}
