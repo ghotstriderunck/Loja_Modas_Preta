@@ -1,6 +1,7 @@
 const catalogGrid = document.getElementById('catalogGrid');
 const catalogSearch = document.getElementById('catalogSearch');
 const catalogFeedback = document.getElementById('catalogFeedback');
+const productLinkFeedback = document.getElementById('productLinkFeedback');
 const productDialog = document.getElementById('productDialog');
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -58,14 +59,27 @@ function fillSizes(list, variants) {
     });
 }
 
+function productVariants(product) {
+    return products.filter(candidate => productKey(candidate) === productKey(product));
+}
+
+function productLink(product) {
+    const url = new URL(window.location.href);
+    url.search = '';
+    url.hash = '';
+    const ids = productVariants(product).map(variant => variant.id).sort();
+    ids.forEach(id => url.searchParams.append('peca', id));
+    return url.href;
+}
+
 function setOrderLink(link, product) {
-    const message = `Olá! Tenho interesse na peça ${product.name}`;
+    const message = `Olá! Tenho interesse na peça ${product.name}\n${productLink(product)}`;
     link.href = `https://wa.me/5521987596525?text=${encodeURIComponent(message)}`;
     link.setAttribute('aria-label', `Pedir ${product.name} pelo WhatsApp`);
 }
 
 function openProductDialog(product) {
-    const variants = products.filter(candidate => productKey(candidate) === productKey(product));
+    const variants = productVariants(product);
     document.getElementById('productDialogImage').replaceChildren(createProductImage(product));
     document.getElementById('productDialogCategory').textContent = product.category || 'Modas Preta';
     document.getElementById('productDialogName').textContent = product.name;
@@ -74,6 +88,31 @@ function openProductDialog(product) {
     fillSizes(document.getElementById('productDialogSizes'), variants);
     setOrderLink(document.getElementById('productDialogOrder'), product);
     productDialog.showModal();
+}
+
+function openLinkedProduct() {
+    const ids = new URL(window.location.href).searchParams.getAll('peca');
+    if (!ids.length) return;
+
+    const uuidPattern = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+    let message = '';
+    if (ids.some(id => !uuidPattern.test(id))) {
+        message = 'O link da peça é inválido. Consulte as peças do catálogo.';
+    } else {
+        const linkedIds = new Set(ids.map(id => id.toLowerCase()));
+        const matches = products.filter(product => linkedIds.has(product.id.toLowerCase()));
+        if (!matches.length) {
+            message = 'As variações deste link não estão disponíveis ou foram removidas. Consulte as peças do catálogo.';
+        } else if (new Set(matches.map(productKey)).size > 1) {
+            message = 'As variações deste link não pertencem mais à mesma peça. Consulte as peças do catálogo.';
+        } else {
+            openProductDialog(matches[0]);
+            return;
+        }
+    }
+
+    productLinkFeedback.textContent = message;
+    productLinkFeedback.hidden = false;
 }
 
 function renderCatalog() {
@@ -157,6 +196,7 @@ async function loadCatalog() {
 
     products = data;
     renderCatalog();
+    openLinkedProduct();
 }
 
 catalogSearch.addEventListener('input', renderCatalog);

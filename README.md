@@ -20,7 +20,8 @@ Site estático com catálogo público e painel de estoque/vendas autenticado. O 
 
 ## Acesso
 
-- Catálogo público: `index.html` (página inicial). Exibe somente variações com quantidade maior que zero. Selecione uma peça para ampliar a foto e consultar descrição, preço, tamanhos e cores; feche a janela pelo botão ou pela tecla Esc. Cada peça tem um botão para iniciar um pedido pelo WhatsApp com o nome do produto na mensagem.
+- Catálogo público: `index.html` (página inicial). Exibe somente variações com quantidade maior que zero. Selecione uma peça para ampliar a foto e consultar descrição, preço, tamanhos e cores; feche a janela pelo botão ou pela tecla Esc. O pedido pelo WhatsApp inclui o nome e um link direto para a peça.
+- Os links identificam as variações disponíveis no momento do pedido. Enquanto alguma delas continuar disponível e vinculada à peça, o link abre seus detalhes atuais. Se todas forem removidas ou ficarem sem estoque, o catálogo informa que as variações do link estão indisponíveis, mesmo que outra variação tenha sido cadastrada depois.
 - Administração: `admin.html`. Entre com o e-mail e a senha da conta autorizada acima; o botão **Sair** encerra a sessão.
 - Se esquecer a senha, use **Esqueci minha senha** na tela de login. Abra o link enviado por e-mail no site publicado e escolha uma nova senha.
 - O cadastro usa uma linha por combinação de tamanho/cor. O painel permite cadastrar, editar, excluir, informar URL de imagem ou enviar JPG/PNG/WebP de até 5 MB, controlar quantidade e registrar vendas.
