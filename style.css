@@ -423,6 +423,10 @@ button:focus-visible,
     background: #eee8e4;
 }
 
+.product-card .product-image {
+    aspect-ratio: 3 / 4;
+}
+
 .product-image-placeholder {
     display: grid;
     place-items: center;
