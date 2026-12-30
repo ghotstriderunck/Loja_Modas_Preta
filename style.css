@@ -397,8 +397,13 @@ button:focus-visible,
 }
 
 .product-order {
-    display: block;
+    display: inline-flex;
+    max-width: 100%;
+    align-items: center;
+    justify-content: center;
     margin-top: 12px;
+    padding: 8px 10px;
+    font-size: 13px;
     text-align: center;
     text-decoration: none;
 }
