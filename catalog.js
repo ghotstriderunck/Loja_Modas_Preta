@@ -97,10 +97,7 @@ function renderCatalog() {
         order.className = 'button button-primary product-order';
         order.textContent = 'Pedir pelo WhatsApp';
         order.setAttribute('aria-label', `Pedir ${product.name} pelo WhatsApp`);
-        const options = variants.map(variant =>
-            `- Tamanho: ${variant.size}${variant.color ? `, cor: ${variant.color}` : ''}`
-        ).join('\n');
-        const message = `Olá! Tenho interesse em pedir ${product.name}.\n\nOpções disponíveis:\n${options}`;
+        const message = `Olá! Tenho interesse na peça ${product.name}`;
         order.href = `https://wa.me/5521987596525?text=${encodeURIComponent(message)}`;
         order.target = '_blank';
         order.rel = 'noopener noreferrer';
