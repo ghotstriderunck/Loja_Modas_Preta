@@ -382,9 +382,13 @@ button:focus-visible,
     grid-template-columns: 1fr 1fr;
 }
 
-.product-dialog-image .product-image {
-    height: 100%;
-    min-height: 320px;
+.product-dialog-image {
+    align-self: start;
+}
+
+.product-dialog-image img.product-image {
+    height: auto;
+    aspect-ratio: auto;
 }
 
 .product-dialog-details {
@@ -605,12 +609,6 @@ th {
 @media (max-width: 520px) {
     .product-dialog-layout {
         grid-template-columns: 1fr;
-    }
-
-    .product-dialog-image .product-image {
-        height: auto;
-        min-height: 0;
-        max-height: 40vh;
     }
 
     .product-dialog-details {
