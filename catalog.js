@@ -93,7 +93,18 @@ function renderCatalog() {
             size.textContent = `${variant.size}${variant.color ? ` · ${variant.color}` : ''} — ${variant.stock} un. · ${money.format(Number(variant.price))}`;
             sizes.appendChild(size);
         });
-        details.append(category, name, description, price, sizesHeading, sizes);
+        const order = document.createElement('a');
+        order.className = 'button button-primary product-order';
+        order.textContent = 'Pedir pelo WhatsApp';
+        order.setAttribute('aria-label', `Pedir ${product.name} pelo WhatsApp`);
+        const options = variants.map(variant =>
+            `- Tamanho: ${variant.size}${variant.color ? `, cor: ${variant.color}` : ''}`
+        ).join('\n');
+        const message = `Olá! Tenho interesse em pedir ${product.name}.\n\nOpções disponíveis:\n${options}`;
+        order.href = `https://wa.me/5521987596525?text=${encodeURIComponent(message)}`;
+        order.target = '_blank';
+        order.rel = 'noopener noreferrer';
+        details.append(category, name, description, price, sizesHeading, sizes, order);
         card.appendChild(details);
         catalogGrid.appendChild(card);
     });

@@ -290,7 +290,8 @@ textarea {
     background: #f3d4d0;
 }
 
-button:focus-visible {
+button:focus-visible,
+.product-order:focus-visible {
     outline: 3px solid #d79a72;
     outline-offset: 2px;
 }
@@ -393,6 +394,13 @@ button:focus-visible {
     background: #f5f2ef;
     color: #554b46;
     font-size: 12px;
+}
+
+.product-order {
+    display: block;
+    margin-top: 12px;
+    text-align: center;
+    text-decoration: none;
 }
 
 .table-action {
