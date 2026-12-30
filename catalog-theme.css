@@ -41,6 +41,13 @@ body {
 }
 
 .header-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
     border-color: #9c6576;
     color: #613346;
 }
