@@ -1,6 +1,7 @@
 const catalogGrid = document.getElementById('catalogGrid');
 const catalogSearch = document.getElementById('catalogSearch');
 const catalogFeedback = document.getElementById('catalogFeedback');
+const productDialog = document.getElementById('productDialog');
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
 let products = [];
@@ -17,6 +18,62 @@ function safeImageUrl(value) {
     } catch {
         return '';
     }
+}
+
+function productKey(product) {
+    return JSON.stringify([
+        product.name, product.category, product.description, product.image_url
+    ].map(value => String(value || '').toLocaleLowerCase('pt-BR')));
+}
+
+function createProductImage(product) {
+    const placeholder = document.createElement('div');
+    placeholder.className = 'product-image product-image-placeholder';
+    placeholder.textContent = 'Foto indisponível';
+    const imageUrl = safeImageUrl(product.image_url || '');
+    if (!imageUrl) return placeholder;
+
+    const image = document.createElement('img');
+    image.className = 'product-image';
+    image.src = imageUrl;
+    image.alt = product.name;
+    image.loading = 'lazy';
+    image.addEventListener('error', () => image.replaceWith(placeholder), { once: true });
+    return image;
+}
+
+function productPrice(variants) {
+    const prices = [...new Set(variants.map(variant => Number(variant.price)))];
+    return prices.length === 1
+        ? money.format(prices[0])
+        : `A partir de ${money.format(Math.min(...prices))}`;
+}
+
+function fillSizes(list, variants) {
+    list.textContent = '';
+    variants.forEach(variant => {
+        const size = document.createElement('li');
+        size.textContent = `${variant.size}${variant.color ? ` · ${variant.color}` : ''} — ${variant.stock} un. · ${money.format(Number(variant.price))}`;
+        list.appendChild(size);
+    });
+}
+
+function setOrderLink(link, product) {
+    const message = `Olá! Tenho interesse na peça ${product.name}`;
+    link.href = `https://wa.me/5521987596525?text=${encodeURIComponent(message)}`;
+    link.setAttribute('aria-label', `Pedir ${product.name} pelo WhatsApp`);
+}
+
+function openProductDialog(product) {
+    const variants = products.filter(candidate => productKey(candidate) === productKey(product));
+    document.getElementById('productDialogImage').replaceChildren(createProductImage(product));
+    document.getElementById('productDialogCategory').textContent = product.category || 'Modas Preta';
+    document.getElementById('productDialogName').textContent = product.name;
+    document.getElementById('productDialogDescription').textContent = product.description || '';
+    document.getElementById('productDialogPrice').textContent = productPrice(variants);
+    fillSizes(document.getElementById('productDialogSizes'), variants);
+    setOrderLink(document.getElementById('productDialogOrder'), product);
+    productDialog.showModal();
 }
 
 function renderCatalog() {
@@ -39,9 +96,7 @@ function renderCatalog() {
     showCatalogMessage('', '');
     const groups = new Map();
     visibleProducts.forEach(product => {
-        const key = JSON.stringify([
-            product.name, product.category, product.description, product.image_url
-        ].map(value => String(value || '').toLocaleLowerCase('pt-BR')));
+        const key = productKey(product);
         if (!groups.has(key)) groups.set(key, []);
         groups.get(key).push(product);
     });
@@ -50,22 +105,13 @@ function renderCatalog() {
         const product = variants[0];
         const card = document.createElement('article');
         card.className = 'product-card';
-
-        const imageUrl = safeImageUrl(product.image_url || '');
-        if (imageUrl) {
-            const image = document.createElement('img');
-            image.className = 'product-image';
-            image.src = imageUrl;
-            image.alt = product.name;
-            image.loading = 'lazy';
-            image.addEventListener('error', () => image.remove(), { once: true });
-            card.appendChild(image);
-        } else {
-            const placeholder = document.createElement('div');
-            placeholder.className = 'product-image product-image-placeholder';
-            placeholder.textContent = 'Foto indisponível';
-            card.appendChild(placeholder);
-        }
+        const open = document.createElement('button');
+        open.type = 'button';
+        open.className = 'product-open';
+        open.setAttribute('aria-label', `Ver detalhes de ${product.name}`);
+        open.setAttribute('aria-haspopup', 'dialog');
+        open.addEventListener('click', () => openProductDialog(product));
+        card.append(open, createProductImage(product));
 
         const details = document.createElement('div');
         details.className = 'product-details';
@@ -74,34 +120,16 @@ function renderCatalog() {
         category.textContent = product.category || 'Modas Preta';
         const name = document.createElement('h3');
         name.textContent = product.name;
-        const description = document.createElement('p');
-        description.className = 'product-description';
-        description.textContent = product.description || '';
-        const prices = [...new Set(variants.map(variant => Number(variant.price)))];
-        const price = document.createElement('strong');
-        price.className = 'product-price';
-        price.textContent = prices.length === 1
-            ? money.format(prices[0])
-            : `A partir de ${money.format(Math.min(...prices))}`;
-        const sizesHeading = document.createElement('p');
-        sizesHeading.className = 'product-variant';
-        sizesHeading.textContent = 'Tamanhos disponíveis';
-        const sizes = document.createElement('ul');
-        sizes.className = 'size-list';
-        variants.forEach(variant => {
-            const size = document.createElement('li');
-            size.textContent = `${variant.size}${variant.color ? ` · ${variant.color}` : ''} — ${variant.stock} un. · ${money.format(Number(variant.price))}`;
-            sizes.appendChild(size);
-        });
+        const hint = document.createElement('p');
+        hint.className = 'product-open-hint';
+        hint.textContent = 'Ver detalhes';
         const order = document.createElement('a');
         order.className = 'button button-primary product-order';
         order.textContent = 'Pedir pelo WhatsApp';
-        order.setAttribute('aria-label', `Pedir ${product.name} pelo WhatsApp`);
-        const message = `Olá! Tenho interesse na peça ${product.name}`;
-        order.href = `https://wa.me/5521987596525?text=${encodeURIComponent(message)}`;
+        setOrderLink(order, product);
         order.target = '_blank';
         order.rel = 'noopener noreferrer';
-        details.append(category, name, description, price, sizesHeading, sizes, order);
+        details.append(category, name, hint, order);
         card.appendChild(details);
         catalogGrid.appendChild(card);
     });
@@ -132,6 +160,7 @@ async function loadCatalog() {
 }
 
 catalogSearch.addEventListener('input', renderCatalog);
+document.getElementById('productDialogClose').addEventListener('click', () => productDialog.close());
 loadCatalog().catch(error => {
     showCatalogMessage('Não foi possível carregar o catálogo. Tente novamente mais tarde.', 'error');
     console.error('Falha ao inicializar o catálogo:', error);

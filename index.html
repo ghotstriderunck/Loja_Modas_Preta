@@ -37,6 +37,21 @@
 
         <footer class="footer">Consulte a loja para informações e pedidos.</footer>
     </main>
+    <dialog id="productDialog" class="product-dialog" aria-labelledby="productDialogName">
+        <button id="productDialogClose" class="product-dialog-close" type="button" aria-label="Fechar detalhes" autofocus>&times;</button>
+        <div class="product-dialog-layout">
+            <div id="productDialogImage" class="product-dialog-image"></div>
+            <div class="product-dialog-details">
+                <p id="productDialogCategory" class="eyebrow"></p>
+                <h2 id="productDialogName"></h2>
+                <p id="productDialogDescription" class="product-description"></p>
+                <strong id="productDialogPrice" class="product-price"></strong>
+                <p class="product-variant">Tamanhos disponíveis</p>
+                <ul id="productDialogSizes" class="size-list"></ul>
+                <a id="productDialogOrder" class="button button-primary product-order" target="_blank" rel="noopener noreferrer">Pedir pelo WhatsApp</a>
+            </div>
+        </div>
+    </dialog>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-config.js"></script>
     <script src="catalog.js"></script>
